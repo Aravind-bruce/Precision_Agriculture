@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprinkler Field Simulation</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background-color: #0b0b0b;
+    color: #d4ffd4;
+    text-align: center;
+    padding: 20px;
+}
+
+h1 {
+    margin-bottom: 60px;
+    color: #00ff7f;
+    text-shadow: 0 0 10px #00ff7f;
+}
+
+.wrapper {
+    display: flex;
+    justify-content: flex-start;
+    align-items: flex-start;
+    gap: 60px;
+    position: relative;
+}
+
+/* Source + controller */
+.source {
+    width: 120px;
+    text-align: center;
+    position: relative;
+}
+.source img { width: 80px; height: auto; }
+.controller { 
+    margin-top: 5px; 
+    font-size: 1.1rem; 
+    color: #00d9ff; 
+    font-weight: bold; 
+}
+
+/* Main vertical pipeline */
+.pipeline-vertical {
+    position: absolute;
+    top: 155px;
+    left: 60px; /* half of .source width */
+    width: 8px;
+    height: 750px;
+    background-color: #00ff7f;
+    border-radius: 4px;
+    margin-top: 20px;
+}
+
+/* Horizontal pipelines to valves */
+.pipeline-horizontal {
+    position: absolute;
+    width: 70px;
+    height: 6px;
+    background-color: #00ff7f;
+    border-radius: 3px;
+}
+
+/* Extra horizontal pipeline from lake to controller */
+.pipeline-lake {
+    position: absolute;
+    top: 100px;
+    left: 170px;
+    width: 850px; /* length of pipe */
+    height: 8px;
+    background-color: #00ff7f;
+    border-radius: 4px;
+}
+.pipeline-web {
+    position: absolute;
+    top: -40px;
+    left: 120px;
+    width: 890px; /* length of pipe */
+    height: 8px;
+    background-color: #00ff7f;
+    border-radius: 4px;
+}
+.pipeline-vertical-web {
+    position: absolute;
+    top: -59px;
+    left: 117px; /* half of .source width */
+    width: 8px;
+    height: 32px;
+    background-color: #00ff7f;
+    border-radius: 4px;
+    margin-top: 20px;
+}
+.pipeline-first {
+    position: absolute;
+    top:9px;
+    left: 119px;
+    width: 300px; /* length of pipe */
+    height: 8px;
+    background-color: #00ff7f;
+    border-radius: 4px;
+}
+
+.pipeline-vertical-first {
+    position: absolute;
+    top: -10px;
+    left: 414px; /* half of .source width */
+    width: 8px;
+    height: 60px;
+    background-color: #00ff7f;
+    border-radius: 4px;
+    margin-top: 20px;
+}
+
+/* Water source (lake/well) */
+.lake {
+    position: absolute;
+    top: 60px;
+    right: 50px;
+    text-align: center;
+}
+.lake img {
+    width: 100px;
+    height: auto;
+}
+.lake-label {
+    margin-top: 5px;
+    color: #00ccff;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+/* Field container */
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 100px;
+    margin-top: 40px;
+    width: 700px;
+    position: relative;
+}
+
+.row-card {
+    background: linear-gradient(145deg, #003300, #005500);
+    border: 2px solid #00ff7f;
+    border-radius: 15px;
+    padding: 40px 20px 20px 20px;
+    position: relative;
+    box-shadow: 0 8px 20px rgba(0,255,127,0.4);
+}
+
+.plant-row {
+    display: flex;
+    justify-content: space-around;
+    gap: 10px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+}
+.plant { font-size: 2rem; }
+
+.sprinkler {
+    font-size: 2.5rem;
+    display: inline-block;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    /* Removed rotation animation */
+}
+
+@keyframes rotate360 {
+    from { transform: translate(-50%, -50%) rotate(0deg); }
+    to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.spray {
+    position: absolute;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    border: 2px dashed #00ccff;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s;
+    animation: spray360 2s linear infinite;
+}
+.spray.active { opacity: 1; }
+
+@keyframes spray360 {
+    0% { transform: translate(-50%, -50%) rotate(0deg); }
+    100% { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+.controls {
+    position: absolute;
+    top: -30px;
+    left: -70px; /* shifted closer to vertical pipe */
+    display: flex;
+    gap: 5px;
+}
+.btn {
+    padding: 5px 10px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.9rem;
+}
+.computer {
+    position: absolute;
+    top: -80px; /* vertically between lake and controller */
+    right: 80px; /* horizontal placement */
+    text-align: center;
+}
+.computer img {
+    width: 80px;
+    height: auto;
+}
+.computer-label {
+    margin-top: 5px;
+    color: #00d9ff;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+.btn-on { background-color: #00ff7f; color: #000; }
+.btn-off { background-color: #ff4d4d; color: #000; }
+</style>
+</head>
+<body>
+
+<h1>🌱 Sprinkler Field Simulation 🌱</h1><br><br><br><br><br><br>
+
+<div class="wrapper"><br><br>
+
+    <!-- Controller Unit -->
+    <div class="source">
+        <img src="https://cdn-icons-png.flaticon.com/512/427/427735.png" alt="Water Source">
+        <div class="controller">Controller Unit 💻 (Decides Time and Dosage)</div>
+        <div class="pipeline-vertical"></div>
+    </div>
+
+    <!-- Lake / Source of water -->
+    <div class="lake">
+        <img src="../sprayer.png" alt="Lake Source">
+        <div class="lake-label">Pesticide Source 💧</div>
+    </div>
+       <!-- Computer / Processing Unit -->
+       <div class="computer">
+        <img src="../computer.png" alt="Computer Unit">
+        <div class="computer-label">Application 💻</div>
+        
+    </div>
+    <div class="pipeline-web"></div>
+    <div class="pipeline-vertical-web"></div>
+    
+
+    <!-- Horizontal pipe from lake to controller -->
+    <div class="pipeline-lake"></div>
+
+    <!-- Field -->
+    <div class="field">
+
+        <!-- Group 1 --> <br><br><br><br><br><br>
+        <div class="row-card" style="margin-top:0;">
+            <div class="controls">&nbsp;&nbsp;&nbsp;&nbsp;
+                <button class="btn btn-on" onclick="toggleSprinkler(1,true)">ON</button>
+                <button class="btn btn-off" onclick="toggleSprinkler(1,false)">OFF</button>
+                <div class="pipeline-first"></div>
+                <div class="pipeline-vertical-first"></div>
+            </div>
+            <div class="pipeline-horizontal" style="top:-18px; left:-115px;"></div>
+            <span class="sprinkler" id="sprinkler1"><img src="../sprinkler.png" height="45px" alt=""></span>
+            <div class="spray" id="spray1"></div>
+            <div class="plant-row">🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿</div>
+            <div class="plant-row">🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿</div>
+        </div>
+
+        <!-- Group 2 -->
+        <div class="row-card">
+            <div class="controls">&nbsp;&nbsp;&nbsp;&nbsp;
+                <button class="btn btn-on" onclick="toggleSprinkler(2,true)">ON</button>
+                <button class="btn btn-off" onclick="toggleSprinkler(2,false)">OFF</button>
+                <div class="pipeline-first"></div>
+                <div class="pipeline-vertical-first"></div>
+            </div>
+            <div class="pipeline-horizontal" style="top:-18px; left:-115px;"></div>
+            <span class="sprinkler" id="sprinkler2"><img src="../sprinkler.png" height="45px" alt=""></span>
+            <div class="spray" id="spray2"></div>
+            <div class="plant-row">🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱</div>
+            <div class="plant-row">🌱🌱🌱🌱🌱🌱🌱🌱🌱🌱</div>
+        </div>
+
+        <!-- Group 3 -->
+        <div class="row-card">
+            <div class="controls">&nbsp;&nbsp;&nbsp;&nbsp;
+                <button class="btn btn-on" onclick="toggleSprinkler(3,true)">ON</button>
+                <button class="btn btn-off" onclick="toggleSprinkler(3,false)">OFF</button>
+                <div class="pipeline-first"></div>
+                <div class="pipeline-vertical-first"></div>
+            </div>
+            <div class="pipeline-horizontal" style="top:-18px; left:-115px;"></div>
+            <span class="sprinkler" id="sprinkler3"><img src="../sprinkler.png" height="45px" alt=""></span>
+            <div class="spray" id="spray3"></div>
+            <div class="plant-row">🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿</div>
+            <div class="plant-row">🌿🌿🌿🌿🌿🌿🌿🌿🌿🌿</div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+function toggleSprinkler(id, turnOn) {
+    const sprinkler = document.getElementById(`sprinkler${id}`);
+    const spray = document.getElementById(`spray${id}`);
+    if(turnOn) {
+        sprinkler.classList.add("on");
+        spray.classList.add("active");
+    } else {
+        sprinkler.classList.remove("on");
+        spray.classList.remove("active");
+    }
+}
+</script>
+
+</body>
+</html>

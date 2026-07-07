@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Sprinkler Mobile App</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: white;
+        }
+        
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 20px;
+            padding: 25px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+            font-size: 2em;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        .dashboard-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr 300px;
+            gap: 20px;
+            min-height: 600px;
+        }
+        
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .center-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .right-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .connection-status {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .connection-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #2ecc71;
+            animation: pulse 2s infinite;
+        }
+        
+        .connection-indicator.disconnected {
+            background: #e74c3c;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .system-controls {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 20px;
+        }
+        
+        .system-controls h3 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .system-btn {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .pump-btn {
+            background: #3498db;
+            color: white;
+        }
+        
+        .pump-btn.active {
+            background: #e67e22;
+        }
+        
+        .system-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+        
+        .zone-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            flex: 1;
+        }
+        
+        .zone-card {
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 15px;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s ease;
+            height: fit-content;
+        }
+        
+        .zone-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+        
+        .zone-card.active {
+            background: rgba(46, 204, 113, 0.3);
+            border: 2px solid #2ecc71;
+            box-shadow: 0 0 20px rgba(46, 204, 113, 0.4);
+        }
+        
+        .zone-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .zone-title {
+            font-size: 1.1em;
+            font-weight: bold;
+        }
+        
+        .zone-status {
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+        
+        .status-off {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .status-on {
+            background: #2ecc71;
+            color: white;
+            animation: pulse 2s infinite;
+        }
+        
+        .timer-display {
+            font-size: 1.4em;
+            text-align: center;
+            margin: 15px 0;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+        }
+        
+        .duration-control {
+            margin: 15px 0;
+        }
+        
+        .duration-control label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 0.9em;
+        }
+        
+        .duration-control input {
+            width: 100%;
+            padding: 10px;
+            border: none;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            font-size: 1em;
+        }
+        
+        .duration-control input::placeholder {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .zone-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-start {
+            background: #2ecc71;
+            color: white;
+        }
+        
+        .btn-stop {
+            background: #e74c3c;
+            color: white;
+        }
+        
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .system-stats {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            padding: 15px;
+        }
+        
+        .system-stats h3 {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+        
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            padding: 5px 0;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .communication-log {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.85em;
+        }
+        
+        .communication-log h3 {
+            margin-bottom: 10px;
+            text-align: center;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        
+        .log-entry.send {
+            color: #3498db;
+        }
+        
+        .log-entry.receive {
+            color: #2ecc71;
+        }
+        
+        .log-entry.error {
+            color: #e74c3c;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .dashboard-layout {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto auto;
+            }
+            
+            .zone-grid {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .app-container {
+                padding: 15px;
+            }
+            
+            .zone-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            h1 {
+                font-size: 1.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <h1>🏡 Smart Sprinkler Dashboard</h1>
+        
+        <div class="dashboard-layout">
+            <!-- Left Panel -->
+            <div class="left-panel">
+                <div class="connection-status">
+                    <div class="connection-indicator" id="connectionIndicator"></div>
+                    <div>
+                        <strong>Status: <span id="connectionText">Connected</span></strong><br>
+                        <small>IP: 192.168.1.100</small><br>
+                        <small>Uptime: <span id="uptime">0:00</span></small>
+                    </div>
+                </div>
+                
+                <div class="system-controls">
+                    <h3>System Controls</h3>
+                    <button class="system-btn pump-btn" id="pumpBtn" onclick="togglePump()">
+                        Master Pump: OFF
+                    </button>
+                    <button class="system-btn" style="background: #9b59b6;" onclick="simulateRain()">
+                        Simulate Rain
+                    </button>
+                </div>
+                
+                <div class="system-stats">
+                    <h3>System Stats</h3>
+                    <div class="stat-row">
+                        <span>Active Zones:</span>
+                        <span id="activeZones">0/6</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Water Flow:</span>
+                        <span id="waterFlow">0 L/min</span>
+                    </div>
+                    <div class="stat-row">
+                        <span>Total Water:</span>
+                        <span id="totalWater">0 L</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Center Panel - Zone Grid -->
+            <div class="center-panel">
+                <div class="zone-grid" id="zoneGrid">
+                    <!-- Zones will be generated here -->
+                </div>
+            </div>
+            
+            <!-- Right Panel -->
+            <div class="right-panel">
+                <div class="communication-log">
+                    <h3>Activity Log</h3>
+                    <div id="logContainer">
+                        <div class="log-entry">System initialized...</div>
+                        <div class="log-entry">Connecting to Arduino...</div>
+                        <div class="log-entry receive">Arduino connected successfully</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // System State
+        let zones = [
+            { id: 1, name: "Front Lawn", active: false, timer: 0, duration: 15, visual: "🌱" },
+            { id: 2, name: "Back Yard", active: false, timer: 0, duration: 20, visual: "🌳" },
+            { id: 3, name: "Garden Beds", active: false, timer: 0, duration: 10, visual: "🌸" },
+            { id: 4, name: "Side Path", active: false, timer: 0, duration: 8, visual: "🌿" },
+            { id: 5, name: "Pool Area", active: false, timer: 0, duration: 12, visual: "🏊" },
+            { id: 6, name: "Entrance", active: false, timer: 0, duration: 6, visual: "🚪" }
+        ];
+        
+        let isPumpActive = false;
+        let systemUptime = 0;
+        let activeTimers = {};
+        let totalWaterUsed = 0;
+        let isConnected = true;
+        
+        // Communication functions
+        function sendCommandToHardware(command, zoneId = null) {
+            const message = {
+                timestamp: new Date().toISOString(),
+                command: command,
+                zoneId: zoneId,
+                data: zoneId ? zones.find(z => z.id === zoneId) : null
+            };
+            
+            // Send command to hardware system via localStorage
+            localStorage.setItem('hardwareCommand', JSON.stringify(message));
+            
+            // Also dispatch event for same-window communication
+            window.dispatchEvent(new CustomEvent('hardwareCommand', {
+                detail: message
+            }));
+            
+            // Log the command
+            addLogEntry('send', `SEND: ${command}${zoneId ? ` Zone ${zoneId}` : ''}`);
+            
+            // Simulate response delay
+            setTimeout(() => {
+                addLogEntry('receive', `ACK: Command executed`);
+            }, 100);
+        }
+        
+        function addLogEntry(type, message) {
+            const logContainer = document.getElementById('logContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            // Keep only last 50 entries
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.firstChild);
+            }
+        }
+        
+        // Initialize the system
+        function initSystem() {
+            generateZones();
+            updateSystemStats();
+            startSystemTimer();
+            
+            // Listen for hardware responses from localStorage (cross-window)
+            window.addEventListener('storage', (event) => {
+                if (event.key === 'hardwareResponse') {
+                    const response = JSON.parse(event.newValue);
+                    if (response) {
+                        addLogEntry('receive', `RECV: ${response.message}`);
+                    }
+                }
+            });
+            
+            // Listen for hardware responses from events (same-window)
+            window.addEventListener('hardwareResponse', (event) => {
+                const response = event.detail;
+                if (response && response.message) {
+                    addLogEntry('receive', `RECV: ${response.message}`);
+                }
+            });
+            
+            // Update displays every second
+            setInterval(updateDisplays, 1000);
+            setInterval(updateSystemStats, 1000);
+        }
+        
+        function generateZones() {
+            const zoneGrid = document.getElementById('zoneGrid');
+            zoneGrid.innerHTML = '';
+            
+            zones.forEach(zone => {
+                const zoneCard = document.createElement('div');
+                zoneCard.className = `zone-card ${zone.active ? 'active' : ''}`;
+                zoneCard.id = `zone-${zone.id}`;
+                
+                zoneCard.innerHTML = `
+                    <div class="zone-header">
+                        <div class="zone-title">${zone.visual} ${zone.name}</div>
+                        <div class="zone-status ${zone.active ? 'status-on' : 'status-off'}">
+                            ${zone.active ? 'ON' : 'OFF'}
+                        </div>
+                    </div>
+                    <div class="timer-display" id="timer-${zone.id}">
+                        ${zone.active ? formatTime(zone.timer) : '--:--'}
+                    </div>
+                    <div class="duration-control">
+                        <label>Duration (minutes):</label>
+                        <input type="number" value="${zone.duration}" min="1" max="60" 
+                               onchange="updateZoneDuration(${zone.id}, this.value)">
+                    </div>
+                    <div class="zone-controls">
+                        <button class="btn btn-start" onclick="startZone(${zone.id})" 
+                                ${zone.active ? 'disabled' : ''}>Start</button>
+                        <button class="btn btn-stop" onclick="stopZone(${zone.id})" 
+                                ${!zone.active ? 'disabled' : ''}>Stop</button>
+                    </div>
+                `;
+                
+                zoneGrid.appendChild(zoneCard);
+            });
+        }
+        
+        function startZone(zoneId) {
+            const zone = zones.find(z => z.id === zoneId);
+            if (!zone || zone.active) return;
+            
+            zone.active = true;
+            zone.timer = zone.duration * 60; // Convert minutes to seconds
+            
+            // Auto-start pump if not running
+            if (!isPumpActive) {
+                togglePump();
+            }
+            
+            // Send command to hardware
+            sendCommandToHardware('START_ZONE', zoneId);
+            
+            // Start countdown timer
+            activeTimers[zoneId] = setInterval(() => {
+                zone.timer--;
+                updateZoneDisplay(zoneId);
+                
+                if (zone.timer <= 0) {
+                    stopZone(zoneId);
+                }
+            }, 1000);
+            
+            updateZoneDisplay(zoneId);
+        }
+        
+        function stopZone(zoneId) {
+            const zone = zones.find(z => z.id === zoneId);
+            if (!zone || !zone.active) return;
+            
+            zone.active = false;
+            zone.timer = 0;
+            
+            // Clear timer
+            if (activeTimers[zoneId]) {
+                clearInterval(activeTimers[zoneId]);
+                delete activeTimers[zoneId];
+            }
+            
+            // Send command to hardware
+            sendCommandToHardware('STOP_ZONE', zoneId);
+            
+            // Auto-stop pump if no zones active
+            const activeZones = zones.filter(z => z.active);
+            if (activeZones.length === 0 && isPumpActive) {
+                togglePump();
+            }
+            
+            updateZoneDisplay(zoneId);
+        }
+        
+        function togglePump() {
+            isPumpActive = !isPumpActive;
+            const pumpBtn = document.getElementById('pumpBtn');
+            pumpBtn.textContent = `Master Pump: ${isPumpActive ? 'ON' : 'OFF'}`;
+            pumpBtn.className = `system-btn pump-btn ${isPumpActive ? 'active' : ''}`;
+            
+            // Send command to hardware
+            sendCommandToHardware(isPumpActive ? 'START_PUMP' : 'STOP_PUMP');
+        }
+        
+        function simulateRain() {
+            sendCommandToHardware('SIMULATE_RAIN');
+            addLogEntry('send', 'Rain simulation triggered');
+        }
+        
+        function updateZoneDisplay(zoneId) {
+            const zone = zones.find(z => z.id === zoneId);
+            const zoneCard = document.getElementById(`zone-${zoneId}`);
+            const timer = document.getElementById(`timer-${zoneId}`);
+            const status = zoneCard.querySelector('.zone-status');
+            const startBtn = zoneCard.querySelector('.btn-start');
+            const stopBtn = zoneCard.querySelector('.btn-stop');
+            
+            // Update card appearance
+            zoneCard.className = `zone-card ${zone.active ? 'active' : ''}`;
+            
+            // Update status
+            status.className = `zone-status ${zone.active ? 'status-on' : 'status-off'}`;
+            status.textContent = zone.active ? 'ON' : 'OFF';
+            
+            // Update timer
+            timer.textContent = zone.active ? formatTime(zone.timer) : '--:--';
+            
+            // Update buttons
+            startBtn.disabled = zone.active;
+            stopBtn.disabled = !zone.active;
+        }
+        
+        function updateZoneDuration(zoneId, newDuration) {
+            const zone = zones.find(z => z.id === zoneId);
+            if (zone) {
+                zone.duration = parseInt(newDuration);
+                sendCommandToHardware('UPDATE_DURATION', zoneId);
+            }
+        }
+        
+        function updateSystemStats() {
+            // Update active zones count
+            const activeCount = zones.filter(z => z.active).length;
+            document.getElementById('activeZones').textContent = `${activeCount}/6`;
+            
+            // Update water flow
+            const flowRate = activeCount * 5; // 5 L/min per zone
+            document.getElementById('waterFlow').textContent = `${flowRate} L/min`;
+            
+            // Update total water used
+            if (activeCount > 0) {
+                totalWaterUsed += (flowRate / 60); // Add per second
+            }
+            document.getElementById('totalWater').textContent = `${Math.round(totalWaterUsed)} L`;
+        }
+        
+        function updateDisplays() {
+            // Update uptime
+            const hours = Math.floor(systemUptime / 3600);
+            const minutes = Math.floor((systemUptime % 3600) / 60);
+            document.getElementById('uptime').textContent = `${hours}:${minutes.toString().padStart(2, '0')}`;
+        }
+        
+        function startSystemTimer() {
+            setInterval(() => {
+                systemUptime++;
+            }, 1000);
+        }
+        
+        function formatTime(seconds) {
+            const mins = Math.floor(seconds / 60);
+            const secs = seconds % 60;
+            return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+        }
+        
+        // Initialize system when page loads
+        window.onload = initSystem;
+    </script>
+</body>
+</html>

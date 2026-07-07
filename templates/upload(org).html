@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plant Disease Prediction</title>
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+    body {
+        background-color: #0b0b0b;
+        font-family: 'Roboto', sans-serif;
+        color: #d4ffd4;
+        margin: 0;
+        padding: 0;
+    }
+
+    /* Side Navbar (Desktop) */
+    .sidenav {
+        height: 100vh;
+        width: 250px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        background-color: #0b0b0b;
+        border-right: 2px solid #00ff7f;
+        padding-top: 60px;
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+        box-shadow: 2px 0 15px rgba(0, 255, 127, 0.3);
+    }
+    .sidenav a {
+        padding: 12px 20px;
+        text-decoration: none;
+        font-size: 1.1rem;
+        color: #00ff7f;
+        font-weight: 500;
+        border-radius: 5px;
+        transition: 0.3s;
+    }
+    .sidenav a:hover {
+        background: linear-gradient(120deg, #00ff7f, #00994d);
+        color: #0b0b0b;
+        transform: scale(1.05);
+    }
+
+    /* Top Navbar (Mobile only) */
+    .topnav {
+        display: none;
+    }
+
+    /* Main container */
+    .container {
+        max-width: 900px;
+        margin: 50px auto;
+        margin-left: 270px; /* Space for sidebar */
+    }
+
+    h2 {
+        text-align: center;
+        font-weight: 700;
+        margin-bottom: 40px;
+        color: #00ff7f;
+        font-size: 2.2rem;
+        text-shadow: 0 0 10px #00ff7f;
+    }
+
+    .card { 
+        border-radius: 15px;
+        margin-bottom: 30px;
+        background: linear-gradient(145deg, #0d0d0d, #001a00);
+        border: 1px solid #00ff7f;
+        box-shadow: 0 8px 25px rgba(0, 255, 127, 0.3);
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    .card:hover { transform: translateY(-3px); box-shadow: 0 12px 30px rgba(0, 255, 127, 0.6); }
+
+    .card-header { 
+        font-weight: 700; 
+        font-size: 1.6rem; 
+        background: linear-gradient(135deg, #001100, #004d00); 
+        color: #00ff7f; 
+        border-top-left-radius: 15px; 
+        border-top-right-radius: 15px; 
+        text-align: center; 
+        letter-spacing: 1px; 
+        text-shadow: 0 0 5px #00ff7f; 
+    }
+
+    .card-body { padding: 25px; background-color: #111; border-radius: 0 0 15px 15px; }
+
+    .form-control {
+        border-radius: 10px;
+        background-color: #0b0b0b;
+        border: 1px solid #00ff7f;
+        color: #00ff7f;
+        font-size: 1rem;
+    }
+    .form-control::placeholder { color: #00ff7f; opacity: 0.7; }
+
+    .btn-success, .btn-toggle {
+        background: linear-gradient(120deg, #00ff7f, #00994d);
+        color: #0b0b0b;
+        font-weight: 700;
+        font-size: 1.1rem;
+        border-radius: 10px;
+        border: none;
+        transition: all 0.3s ease;
+    }
+    .btn-success:hover, .btn-toggle:hover {
+        background: linear-gradient(120deg, #00994d, #00ff7f);
+        color: #ffffff;
+        transform: scale(1.05);
+    }
+
+    .result-box { 
+        background: linear-gradient(145deg, #0d0d0d, #002200);
+        border-left: 5px solid #00ff7f;
+        border-radius: 10px;
+        padding: 18px 20px;
+        margin-bottom: 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 1.1rem;
+        color: #d4ffd4;
+        box-shadow: 0 4px 12px rgba(0, 255, 127, 0.3);
+        transition: transform 0.2s ease, box-shadow 0.3s ease;
+    }
+    .result-box:hover { transform: scale(1.02); box-shadow: 0 6px 18px rgba(0, 255, 127, 0.6); }
+
+    .badge { background-color: #00ff7f; color: #0b0b0b; font-weight: 600; font-size: 1rem; }
+    .alert { border-radius: 10px; font-size: 1rem; }
+
+    .uploaded-img { display: block; max-width: 100%; height: auto; margin: 0 auto 20px auto; border-radius: 15px; border: 2px solid #00ff7f; box-shadow: 0 0 20px rgba(0, 255, 127, 0.5); }
+
+    .top-prediction-card { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 15px; background: linear-gradient(145deg,#0d0d0d,#002200); border:1px solid #00ff7f; border-radius:10px; box-shadow:0 6px 15px rgba(0,255,127,0.3); transition: transform 0.3s; }
+    .top-prediction-card:hover { transform: scale(1.05); }
+
+    .arc-container { width: 100px; height: 100px; position: relative; }
+    #arcFg { stroke-dasharray: 251; stroke-dashoffset: 251; transition: stroke-dashoffset 1s ease; transform: rotate(-135deg); transform-origin: 50px 50px; stroke-linecap: round; }
+    .percent-text { font-size: 0.85rem; font-weight: bold; color:#00ff7f; margin-top:5px; text-align:center; }
+    .label-text { font-size:0.95rem; font-weight:bold; color:#d4ffd4; text-align:center; margin-top:3px; }
+
+    .details-card { display: none; background: linear-gradient(145deg, #0b0b0b, #002200); border: 1px solid #00ff7f; border-radius: 10px; margin-top: 15px; }
+    .details-header { display: flex; justify-content: flex-end; padding: 10px; background: linear-gradient(135deg, #003300, #006600); border-top-left-radius: 10px; border-top-right-radius: 10px; }
+    .details-header button { margin-left: 5px; }
+    .details-content { padding: 15px; color: #d4ffd4; line-height: 1.7; font-size: 1rem; }
+    .details-content strong { color: #00ff7f; font-size: 1.1rem; display: block; margin-top: 10px; }
+
+    .prediction-flex { display: flex; flex-wrap: wrap; gap: 20px; }
+    .other-predictions { flex: 1 1 300px; display: flex; flex-direction: column; gap: 10px; }
+
+    /* Responsive adjustments */
+    @media (max-width: 992px) {
+        .sidenav { display: none; }
+        .container { margin-left: auto; margin-right: auto; padding: 20px; }
+        .topnav { display: block; }
+    }
+</style>
+</head>
+<body>
+
+<!-- Side Navbar (Desktop) -->
+<div class="sidenav d-none d-lg-flex">
+    <a href="/home/">Home</a>
+    <a href="/upload/">Upload format</a>
+    <a href="/chat/">Chat Bot</a>
+    <a href="/catalog/">Data Catalog</a>
+    <a href="" >Real Time data</a>
+    <a href="/home/">Contact</a>
+</div>
+
+<!-- Top Navbar (Mobile) -->
+<nav class="navbar navbar-dark bg-dark topnav d-lg-none">
+  <div class="container-fluid">
+    <a class="navbar-brand text-success fw-bold" href="#">🌿 Plant AI</a>
+    <button class="btn btn-outline-success" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileMenu">☰</button>
+  </div>
+</nav>
+
+<!-- Mobile Offcanvas Menu -->
+<div class="offcanvas offcanvas-start bg-dark text-success" tabindex="-1" id="mobileMenu">
+  <div class="offcanvas-header">
+    <h5 class="offcanvas-title">Menu</h5>
+    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+  </div>
+  <div class="offcanvas-body">
+    <a href="/home/" class="d-block mb-2 text-success">Home</a>
+    <a href="/upload/" class="d-block mb-2 text-success">Upload Image</a>
+    <a href="/chat/" class="d-block mb-2 text-success">Chatbot</a>
+    <a href="/catalog/" class="d-block mb-2 text-success">Data Catalog</a>
+    <a href="" class="d-block mb-2 text-success">Real Time data</a>
+    <a href="/home/" class="d-block mb-2 text-success">Contact</a>
+  </div>
+</div>
+
+<div class="container">
+
+<h2>Plant Disease Prediction</h2>
+
+<!-- Upload Card -->
+<div class="card">
+    <div class="card-header">Upload Plant Image</div>
+    <div class="card-body">
+        {% if error %}
+            <div class="alert alert-danger">{{ error }}</div>
+        {% endif %}
+        <form method="POST" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="mb-3">
+                <input class="form-control" type="file" id="image" name="image" required>
+            </div>
+            <button type="submit" class="btn btn-success w-100">Predict Disease</button>
+        </form>
+    </div>
+</div>
+
+<!-- Prediction Results -->
+{% if result %}
+<div class="prediction-flex">
+
+    <!-- Top Prediction Arc Card -->
+    <div class="top-prediction-card d-flex flex-column align-items-center justify-content-center">
+        <div class="arc-container">
+            <svg width="100" height="100">
+                <path d="M50,10 A40,40 0 1,1 49.9,10" stroke="#003300" stroke-width="10" fill="none"/>
+                <path id="arcFg" d="M50,10 A40,40 0 1,1 49.9,10" stroke="#00ff7f" stroke-width="10" fill="none"/>
+            </svg>
+        </div>
+        <div class="percent-text mt-2">{{ result.0.score }}%</div>
+        <div class="label-text mt-1">{{ result.0.label }}</div>
+    </div>
+    
+    <!-- Other Predictions Cards -->
+    <div class="other-predictions">
+        {% for pred in result %}
+            {% if not forloop.first %}
+            <div class="card result-box p-2 d-flex justify-content-between align-items-center">
+                <span>{{ pred.label }}</span>
+                <span class="badge">{{ pred.score }}%</span>
+            </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Detected disease and details toggle -->
+{% if top_prediction %}
+<div style="margin-top:20px; text-align:center;">
+    <strong class="text-white">📌 Detected Disease: {{ top_prediction }}</strong>
+</div>
+
+<div style="margin-top:15px; text-align:center;">
+    <button class="btn btn-toggle" onclick="showDetailsCard()">Make Analysis</button>
+</div>
+
+<!-- Details Card -->
+<div class="card details-card" id="detailsCard">
+    <div class="details-header">
+        <button class="btn btn-toggle" onclick="showEnglish()">English</button>
+        <button class="btn btn-toggle" onclick="showTamil()">தமிழ்</button>
+        <a href="{% url 'sprinkler' %}" class="btn btn-success">Go to Sprinkler System</a>
+
+        <button class="btn btn-toggle" onclick="hideDetails()">✖</button>
+    </div>
+    <div class="details-content" id="detailsContent"></div>
+</div>
+{% endif %}
+{% endif %}
+
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const detailsEn = `{{ details_en|safe }}`;
+    const detailsTa = `{{ details_ta|safe }}`;
+
+    function showDetailsCard() {
+        const card = document.getElementById('detailsCard');
+        const content = document.getElementById('detailsContent');
+        content.innerHTML = detailsEn; // Show English with pesticide info by default
+        card.style.display = 'block';
+        card.scrollIntoView({behavior: "smooth"});
+    }
+
+    function showEnglish() { document.getElementById('detailsContent').innerHTML = detailsEn; }
+    function showTamil() { document.getElementById('detailsContent').innerHTML = detailsTa; }
+    function hideDetails() { document.getElementById('detailsCard').style.display = 'none'; }
+
+    window.addEventListener('load', () => {
+        const score = {{ result.0.score }}; 
+        const arc = document.getElementById('arcFg');
+        const circumference = 251; 
+        const offset = circumference - (score / 100) * (circumference * 0.75);
+        arc.style.strokeDashoffset = offset;
+    });
+</script>
+<script>
+    const prediction = {
+      disease: "{{ disease_name }}",
+      percent: {{ disease_percent }},
+      pesticide: "{{ recommended_pesticide }}",
+      dosage: "{{ dosage }}",
+      row: 1  // you can set dynamically later
+    };
+    localStorage.setItem("prediction", JSON.stringify(prediction));
+  </script>
+  
+  
+</body>
+</html>

@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physical Sprinkler Hardware Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 50%, #228B22 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        .outdoor-scene {
+            position: relative;
+            width: 100%;
+            min-height: 100vh;
+            background-image: 
+                radial-gradient(circle at 20% 80%, rgba(255,255,255,0.1) 1px, transparent 1px),
+                radial-gradient(circle at 80% 20%, rgba(255,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+        
+        .sun {
+            position: absolute;
+            top: 50px;
+            right: 100px;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #FFD700, #FFA500);
+            border-radius: 50%;
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            animation: sun-glow 3s ease-in-out infinite alternate;
+        }
+        
+        @keyframes sun-glow {
+            0% { box-shadow: 0 0 30px rgba(255, 215, 0, 0.5); }
+            100% { box-shadow: 0 0 50px rgba(255, 215, 0, 0.8); }
+        }
+        
+        .hardware-container {
+            position: absolute;
+            top: 50px;
+            left: 50px;
+            background: rgba(0, 0, 0, 0.9);
+            border-radius: 15px;
+            padding: 20px;
+            border: 2px solid #333;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            z-index: 10;
+        }
+        
+        .arduino-board {
+            width: 200px;
+            height: 120px;
+            background: #006699;
+            border-radius: 8px;
+            position: relative;
+            margin-bottom: 20px;
+            border: 2px solid #004466;
+        }
+        
+        .arduino-board::before {
+            content: "Arduino UNO R4 WiFi";
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            color: white;
+            font-size: 10px;
+            font-weight: bold;
+        }
+        
+        .arduino-pins {
+            position: absolute;
+            bottom: 5px;
+            left: 10px;
+            display: flex;
+            gap: 3px;
+        }
+        
+        .pin {
+            width: 8px;
+            height: 20px;
+            background: #333;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+        
+        .pin.active {
+            background: #00ff00;
+            box-shadow: 0 0 5px #00ff00;
+        }
+        
+        .wifi-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            color: #00ff00;
+            font-size: 12px;
+            animation: pulse 2s infinite;
+        }
+        
+        .relay-module {
+            width: 250px;
+            height: 100px;
+            background: #2d5a3d;
+            border-radius: 5px;
+            position: relative;
+            margin: 10px 0;
+            border: 1px solid #444;
+        }
+        
+        .relay-module::before {
+            content: "8-Channel Relay Module";
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            color: white;
+            font-size: 10px;
+        }
+        
+        .relays {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 15px;
+        }
+        
+        .relay {
+            width: 25px;
+            height: 20px;
+            background: #444;
+            border-radius: 3px;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .relay.active {
+            background: #ff4444;
+            box-shadow: 0 0 10px #ff4444;
+            animation: relay-click 0.5s ease;
+        }
+        
+        @keyframes relay-click {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .relay::after {
+            content: attr(data-zone);
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 8px;
+            color: white;
+        }
+        
+        .power-supply {
+            width: 80px;
+            height: 40px;
+            background: #333;
+            border-radius: 5px;
+            position: relative;
+            margin: 10px 0;
+        }
+        
+        .power-supply::before {
+            content: "12V PSU";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 8px;
+        }
+        
+        .power-led {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 6px;
+            height: 6px;
+            background: #00ff00;
+            border-radius: 50%;
+            box-shadow: 0 0 5px #00ff00;
+            animation: pulse 2s infinite;
+        }
+        
+        .pump-unit {
+            position: absolute;
+            top: 100px;
+            right: 900px;
+            width: 80px;
+            height: 60px;
+            background: #555;
+            border-radius: 8px;
+            border: 2px solid #333;
+            transition: all 0.3s ease;
+        }
+        
+        .pump-unit.active {
+            background: #ff6600;
+            box-shadow: 0 0 20px #ff6600;
+            animation: pump-vibration 0.3s ease-in-out infinite;
+        }
+        
+        @keyframes pump-vibration {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-2px); }
+            75% { transform: translateX(2px); }
+        }
+        
+        .pump-unit::before {
+            content: "Master Pump";
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 10px;
+            text-align: center;
+        }
+        
+        .water-tank {
+            position: absolute;
+            top: 50px;
+            right: 1000px;
+            width: 80px;
+            height: 120px;
+            background: linear-gradient(to bottom, #666 0%, #888 100%);
+            border-radius: 10px;
+            border: 2px solid #444;
+        }
+        
+        .water-level {
+            position: absolute;
+            bottom: 5px;
+            left: 5px;
+            right: 5px;
+            background: linear-gradient(to bottom, rgba(0, 191, 255, 0.8) 0%, rgba(0, 100, 200, 0.8) 100%);
+            border-radius: 5px;
+            transition: height 0.5s ease;
+            height: 85%;
+        }
+        
+        .tank-label {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: white;
+            font-size: 12px;
+            text-align: center;
+        }
+        
+        .yard-layout {
+            position: absolute;
+            top: 250px;
+            left: 490px;
+            width: calc(100% - 550px);
+            height: calc(100% - 290px);
+            border: 2px #00bfff solid;
+            border-radius: 40px;
+        }
+        
+        .sprinkler-zone {
+            position: absolute;
+            width: 120px;
+            height: 120px;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.5s ease;
+        }
+        
+        .sprinkler-zone.active {
+            border-color: #00bfff;
+            background: radial-gradient(circle, rgba(0, 191, 255, 0.2) 0%, transparent 70%);
+            animation: water-coverage 2s ease-in-out infinite;
+        }
+        
+        @keyframes water-coverage {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+        
+        .sprinkler-head {
+            width: 20px;
+            height: 20px;
+            background: #444;
+            border-radius: 50%;
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        
+        .sprinkler-head.active {
+            background: #00bfff;
+            box-shadow: 0 0 15px #00bfff;
+        }
+        
+        .water-spray {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 0;
+            height: 0;
+            pointer-events: none;
+        }
+        
+        .water-particle {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: rgba(0, 191, 255, 0.7);
+            border-radius: 50%;
+            animation: spray-particle 1.5s linear infinite;
+        }
+        
+        @keyframes spray-particle {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--dx), var(--dy)) scale(0.2);
+            }
+        }
+        
+        .zone1 { top: 10%; left: 10%; }
+        .zone2 { top: 10%; right: 10%; }
+        .zone3 { bottom: 10%; left: 10%; }
+        .zone4 { bottom: 10%; right: 10%; }
+        .zone5 { top: 10%; left: 43%; }
+        .zone6 { bottom: 10%; left: 43%; }
+        
+        .pipes {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+        
+        .pipe {
+            position: absolute;
+            background: #666;
+            border-radius: 2px;
+            transition: all 0.3s ease;
+        }
+        
+        .pipe.water-flow {
+            background: linear-gradient(90deg, #666 0%, #00bfff 50%, #666 100%);
+            background-size: 20px 100%;
+            animation: water-flow 1s linear infinite;
+        }
+        
+        @keyframes water-flow {
+            0% { background-position: 0 0; }
+            100% { background-position: 20px 0; }
+        }
+        
+        .main-pipe {
+            top: 200px;
+            left: 300px;
+            width: 300px;
+            height: 6px;
+            
+        }
+        
+        .weather-effect {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 20;
+        }
+        
+        .raindrop {
+            position: absolute;
+            width: 2px;
+            height: 12px;
+            background: rgba(0, 191, 255, 0.6);
+            animation: rainfall 1s linear infinite;
+        }
+        
+        @keyframes rainfall {
+            0% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(100vh);
+                opacity: 0.3;
+            }
+        }
+        
+        .sensor-status {
+            position: absolute;
+            top: 40px;
+            right: 370px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            border: 1px solid #00ff00;
+        }
+        
+        .command-log {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.9);
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 10px;
+            width: 300px;
+            height: 200px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8em;
+            border: 2px solid #00ff00;
+        }
+        
+        .log-entry {
+            margin-bottom: 5px;
+            padding: 2px 0;
+        }
+        
+        .log-entry.receive {
+            color: #3498db;
+        }
+        
+        .log-entry.system {
+            color: #2ecc71;
+        }
+        
+        .log-entry.error {
+            color: #e74c3c;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+    </style>
+</head>
+<body>
+    <div class="outdoor-scene">
+        <!-- Sky Elements -->
+        <div class="sun"></div>
+        <div class="weather-effect" id="weatherEffect"></div>
+        
+        <!-- Command Log Display -->
+        <div class="command-log">
+            <div id="commandLogContainer">
+                <div class="log-entry system">[SYSTEM] Arduino UNO R4 WiFi initialized</div>
+                <div class="log-entry system">[WIFI] Connected to network</div>
+                <div class="log-entry system">[HARDWARE] All relays ready</div>
+                <div class="log-entry system">[SYSTEM] Waiting for commands...</div>
+            </div>
+        </div>
+        
+        <!-- Hardware Components -->
+        <div class="hardware-container">
+            <div class="arduino-board">
+                <div class="wifi-indicator">WiFi</div>
+                <div class="arduino-pins">
+                    <div class="pin" id="pin-1"></div>
+                    <div class="pin" id="pin-2"></div>
+                    <div class="pin" id="pin-3"></div>
+                    <div class="pin" id="pin-4"></div>
+                    <div class="pin" id="pin-5"></div>
+                    <div class="pin" id="pin-6"></div>
+                </div>
+            </div>
+            
+            <div class="relay-module">
+                <div class="relays">
+                    <div class="relay" data-zone="Z1" id="relay-1"></div>
+                    <div class="relay" data-zone="Z2" id="relay-2"></div>
+                    <div class="relay" data-zone="Z3" id="relay-3"></div>
+                    <div class="relay" data-zone="Z4" id="relay-4"></div>
+                    <div class="relay" data-zone="Z5" id="relay-5"></div>
+                    <div class="relay" data-zone="Z6" id="relay-6"></div>
+                </div>
+            </div>
+            
+            <div class="power-supply">
+                <div class="power-led"></div>
+            </div>
+        </div>
+        
+        <!-- Water Infrastructure -->
+        <div class="water-tank">
+            <div class="water-level" id="waterLevel"></div>
+            <div class="tank-label">Water Tank<br>850L</div>
+        </div>
+        
+        <div class="pump-unit" id="masterPump"></div>
+        
+        <!-- Pipe System -->
+        <div class="pipes">
+            <div class="pipe main-pipe" id="mainPipe"></div>
+        </div>
+        
+        <!-- Outdoor Sprinkler Zones -->
+        <div class="yard-layout">
+            <div class="sprinkler-zone zone1" id="zone-1">
+                <div class="sprinkler-head" id="head-1">
+                    <div class="water-spray" id="spray-1"></div>
+                </div>
+            </div>
+            
+            <div class="sprinkler-zone zone2" id="zone-2">
+                <div class="sprinkler-head" id="head-2">
+                    <div class="water-spray" id="spray-2"></div>
+                </div>
+            </div>
+            
+            <div class="sprinkler-zone zone3" id="zone-3">
+                <div class="sprinkler-head" id="head-3">
+                    <div class="water-spray" id="spray-3"></div>
+                </div>
+            </div>
+            
+            <div class="sprinkler-zone zone4" id="zone-4">
+                <div class="sprinkler-head" id="head-4">
+                    <div class="water-spray" id="spray-4"></div>
+                </div>
+            </div>
+            
+            <div class="sprinkler-zone zone5" id="zone-5">
+                <div class="sprinkler-head" id="head-5">
+                    <div class="water-spray" id="spray-5"></div>
+                </div>
+            </div>
+            
+            <div class="sprinkler-zone zone6" id="zone-6">
+                <div class="sprinkler-head" id="head-6">
+                    <div class="water-spray" id="spray-6"></div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- System Status Display -->
+        <div class="sensor-status">
+            <h4>Hardware Status</h4>
+            <div>Active Zones: <span id="activeZoneCount">0/6</span></div>
+            <div>Water Flow: <span id="waterFlow">0 L/min</span></div>
+            <div>Pump Status: <span id="pumpStatus">OFF</span></div>
+            <div>System Pressure: <span id="systemPressure">2.5 bar</span></div>
+            <div>Rain Sensor: <span id="rainStatus">DRY</span></div>
+        </div>
+    </div>
+    
+    <script>
+        // Hardware State
+        let activeZones = new Set();
+        let isPumpRunning = false;
+        let isRaining = false;
+        let waterLevel = 85;
+        let systemPressure = 2.5;
+        let waterFlowRate = 0;
+        
+        // Initialize hardware system
+        function initHardware() {
+            addLogEntry('system', '[INIT] Hardware system starting...');
+            
+            // Listen for commands from mobile app
+            window.addEventListener('storage', (event) => {
+                if (event.key === 'hardwareCommand') {
+                    const command = JSON.parse(event.newValue);
+                    processCommand(command);
+                }
+            });
+            
+            // Listen for hardware command events
+            window.addEventListener('hardwareCommand', () => {
+                const command = JSON.parse(localStorage.getItem('hardwareCommand'));
+                if (command) {
+                    processCommand(command);
+                }
+            });
+            
+            // Start system monitoring
+            setInterval(updateSystemStatus, 1000);
+            setInterval(simulateSystemBehavior, 2000);
+            
+            addLogEntry('system', '[READY] System ready for commands');
+        }
+        
+        function processCommand(command) {
+            addLogEntry('receive', `[RECV] ${command.command} ${command.zoneId || ''}`);
+            
+            switch(command.command) {
+                case 'START_ZONE':
+                    activateZone(command.zoneId);
+                    break;
+                case 'STOP_ZONE':
+                    deactivateZone(command.zoneId);
+                    break;
+                case 'START_PUMP':
+                    activatePump();
+                    break;
+                case 'STOP_PUMP':
+                    deactivatePump();
+                    break;
+                case 'SIMULATE_RAIN':
+                    toggleRain();
+                    break;
+                case 'UPDATE_DURATION':
+                    addLogEntry('system', `[CONFIG] Zone ${command.zoneId} duration updated`);
+                    break;
+                default:
+                    addLogEntry('error', `[ERROR] Unknown command: ${command.command}`);
+            }
+            
+            // Send acknowledgment back to app
+            const response = {
+                timestamp: new Date().toISOString(),
+                message: `Command ${command.command} executed`,
+                success: true
+            };
+            localStorage.setItem('hardwareResponse', JSON.stringify(response));
+            window.dispatchEvent(new Event('hardwareResponse'));
+        }
+        
+        function activateZone(zoneId) {
+            if (isRaining) {
+                addLogEntry('error', `[RAIN] Cannot activate Zone ${zoneId} - Rain detected`);
+                return;
+            }
+            
+            activeZones.add(zoneId);
+            
+            // Activate Arduino pin
+            document.getElementById(`pin-${zoneId}`).classList.add('active');
+            
+            // Activate relay with click animation
+            const relay = document.getElementById(`relay-${zoneId}`);
+            relay.classList.add('active');
+            
+            // Activate sprinkler zone
+            document.getElementById(`zone-${zoneId}`).classList.add('active');
+            document.getElementById(`head-${zoneId}`).classList.add('active');
+            
+            // Start water spray animation
+            startWaterSpray(zoneId);
+            
+            addLogEntry('system', `[ZONE] Zone ${zoneId} activated`);
+            
+            // Auto-start pump if not running
+            if (!isPumpRunning) {
+                activatePump();
+            }
+        }
+        
+        function deactivateZone(zoneId) {
+            activeZones.delete(zoneId);
+            
+            // Deactivate Arduino pin
+            document.getElementById(`pin-${zoneId}`).classList.remove('active');
+            
+            // Deactivate relay
+            document.getElementById(`relay-${zoneId}`).classList.remove('active');
+            
+            // Deactivate sprinkler zone
+            document.getElementById(`zone-${zoneId}`).classList.remove('active');
+            document.getElementById(`head-${zoneId}`).classList.remove('active');
+            
+            // Stop water spray animation
+            stopWaterSpray(zoneId);
+            
+            addLogEntry('system', `[ZONE] Zone ${zoneId} deactivated`);
+            
+            // Auto-stop pump if no zones active
+            if (activeZones.size === 0 && isPumpRunning) {
+                deactivatePump();
+            }
+        }
+        
+        function activatePump() {
+            isPumpRunning = true;
+            document.getElementById('masterPump').classList.add('active');
+            document.getElementById('mainPipe').classList.add('water-flow');
+            
+            addLogEntry('system', '[PUMP] Master pump started');
+        }
+        
+        function deactivatePump() {
+            isPumpRunning = false;
+            document.getElementById('masterPump').classList.remove('active');
+            document.getElementById('mainPipe').classList.remove('water-flow');
+            
+            addLogEntry('system', '[PUMP] Master pump stopped');
+        }
+        
+        function toggleRain() {
+            isRaining = !isRaining;
+            const weatherEffect = document.getElementById('weatherEffect');
+            
+            if (isRaining) {
+                // Stop all zones during rain
+                const zones = Array.from(activeZones);
+                zones.forEach(zoneId => deactivateZone(zoneId));
+                
+                // Create rain effect
+                weatherEffect.innerHTML = '';
+                for (let i = 0; i < 100; i++) {
+                    const raindrop = document.createElement('div');
+                    raindrop.className = 'raindrop';
+                    raindrop.style.left = Math.random() * 100 + '%';
+                    raindrop.style.animationDelay = Math.random() * 2 + 's';
+                    raindrop.style.animationDuration = (0.5 + Math.random() * 0.5) + 's';
+                    weatherEffect.appendChild(raindrop);
+                }
+                
+                addLogEntry('system', '[WEATHER] Rain detected - All zones stopped');
+            } else {
+                weatherEffect.innerHTML = '';
+                addLogEntry('system', '[WEATHER] Rain stopped');
+            }
+        }
+        
+        function startWaterSpray(zoneId) {
+            const sprayContainer = document.getElementById(`spray-${zoneId}`);
+            sprayContainer.innerHTML = '';
+            
+            // Create multiple water particles
+            for (let i = 0; i < 20; i++) {
+                const particle = document.createElement('div');
+                particle.className = 'water-particle';
+                
+                // Random spray direction
+                const angle = (Math.PI * 2 * i) / 20;
+                const distance = 30 + Math.random() * 20;
+                const dx = Math.cos(angle) * distance;
+                const dy = Math.sin(angle) * distance;
+                
+                particle.style.setProperty('--dx', dx + 'px');
+                particle.style.setProperty('--dy', dy + 'px');
+                particle.style.animationDelay = Math.random() * 1.5 + 's';
+                
+                sprayContainer.appendChild(particle);
+            }
+        }
+        
+        function stopWaterSpray(zoneId) {
+            const sprayContainer = document.getElementById(`spray-${zoneId}`);
+            sprayContainer.innerHTML = '';
+        }
+        
+        function updateSystemStatus() {
+            // Update active zones count
+            document.getElementById('activeZoneCount').textContent = `${activeZones.size}/6`;
+            
+            // Update water flow rate
+            waterFlowRate = activeZones.size * 5; // 5 L/min per zone
+            document.getElementById('waterFlow').textContent = `${waterFlowRate} L/min`;
+            
+            // Update pump status
+            document.getElementById('pumpStatus').textContent = isPumpRunning ? 'ON' : 'OFF';
+            
+            // Update system pressure
+            systemPressure = 2.0 + (activeZones.size * 0.3);
+            document.getElementById('systemPressure').textContent = `${systemPressure.toFixed(1)} bar`;
+            
+            // Update rain status
+            document.getElementById('rainStatus').textContent = isRaining ? 'WET' : 'DRY';
+            
+            // Update water level
+            if (activeZones.size > 0) {
+                waterLevel = Math.max(20, waterLevel - 0.05);
+            } else if (waterLevel < 90) {
+                waterLevel += 0.02; // Refill slowly
+            }
+            document.getElementById('waterLevel').style.height = waterLevel + '%';
+            
+            // Change water color if low
+            const waterLevelEl = document.getElementById('waterLevel');
+            if (waterLevel < 30) {
+                waterLevelEl.style.background = 'linear-gradient(to bottom, rgba(255, 69, 0, 0.8) 0%, rgba(255, 0, 0, 0.8) 100%)';
+            } else {
+                waterLevelEl.style.background = 'linear-gradient(to bottom, rgba(0, 191, 255, 0.8) 0%, rgba(0, 100, 200, 0.8) 100%)';
+            }
+        }
+        
+        function simulateSystemBehavior() {
+            // Simulate electrical noise and relay clicking
+            if (Math.random() < 0.1 && activeZones.size > 0) {
+                activeZones.forEach(zoneId => {
+                    const relay = document.getElementById(`relay-${zoneId}`);
+                    relay.style.transform = 'scale(1.1)';
+                    setTimeout(() => {
+                        relay.style.transform = 'scale(1)';
+                    }, 100);
+                });
+            }
+            
+            // Simulate pressure fluctuations
+            if (activeZones.size > 0) {
+                const basePressure = 2.0 + (activeZones.size * 0.3);
+                const fluctuation = (Math.random() - 0.5) * 0.2;
+                systemPressure = Math.max(0, basePressure + fluctuation);
+            }
+            
+            // Random system messages
+            if (Math.random() < 0.05) {
+                const messages = [
+                    '[SENSOR] Pressure reading normal',
+                    '[WIFI] Signal strength: -42dBm',
+                    '[SYSTEM] Heartbeat OK'
+                ];
+                addLogEntry('system', messages[Math.floor(Math.random() * messages.length)]);
+            }
+        }
+        
+        function addLogEntry(type, message) {
+            const logContainer = document.getElementById('commandLogContainer');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+            
+            // Keep only last 50 entries
+            while (logContainer.children.length > 50) {
+                logContainer.removeChild(logContainer.firstChild);
+            }
+        }
+        
+        // Initialize hardware system when page loads
+        window.onload = initHardware;
+        
+        // Simulate realistic startup sequence
+        setTimeout(() => {
+            addLogEntry('system', '[WIFI] WiFi module initialized');
+        }, 1000);
+        
+        setTimeout(() => {
+            addLogEntry('system', '[RELAY] All relays tested and ready');
+        }, 2000);
+        
+        setTimeout(() => {
+            addLogEntry('system', '[SENSORS] Rain sensor: OK, Flow sensor: OK, Pressure sensor: OK');
+        }, 3000);
+    </script>
+</body>
+</html>
